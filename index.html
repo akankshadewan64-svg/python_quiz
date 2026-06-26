@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Snake Doctor: Python Debugging Quiz!</title>
+    <style>
+        :root {
+            --primary: #4B6CB7;
+            --secondary: #182848;
+            --success: #2ecc71;
+            --error: #e74c3c;
+            --warning: #f1c40f;
+            --light: #f8f9fa;
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            color: #333;
+        }
+
+        .quiz-container {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            width: 100%;
+            max-width: 650px;
+            padding: 30px;
+            transition: all 0.3s ease;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            border-bottom: 3px solid var(--light);
+            padding-bottom: 15px;
+        }
+
+        .title {
+            font-size: 24px;
+            color: var(--secondary);
+            font-weight: bold;
+        }
+
+        .timer-box {
+            background: var(--warning);
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .progress-bar {
+            height: 8px;
+            background-color: #e0e0e0;
+            border-radius: 4px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--primary);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .code-block {
+            background: #272822;
+            color: #f8f8f2;
+            padding: 15px;
+            border-radius: 8px;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 16px;
+            margin-bottom: 20px;
+            white-space: pre-wrap;
+            overflow-x: auto;
+            border-left: 5px solid var(--primary);
+        }
+
+        .question-text {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: #444;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .option-btn {
+            background: var(--light);
+            border: 2px solid #e0e0e0;
+            padding: 14px 20px;
+            border-radius: 8px;
+            text-align: left;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: 500;
+        }
+
+        .option-btn:hover:not([disabled]) {
+            background: #eef2f7;
+            border-color: var(--primary);
+            transform: translateY(-2px);
+        }
+
+        .option-btn.correct {
+            background: #d4edda !important;
+            border-color: var(--success) !important;
+            color: #155724;
+        }
+
+        .option-btn.wrong {
+            background: #f8d7da !important;
+            border-color: var(--error) !important;
+            color: #721c24;
+        }
+
+        .feedback {
+            padding: 18px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 16px;
+            font-weight: bold;
+            line-height: 1.4;
+            display: none;
+            border: 2px solid transparent;
+        }
+
+        .feedback.correct-feed {
+            background: #d4edda;
+            color: #155724;
+            border-color: var(--success);
+        }
+
+        .feedback.wrong-feed {
+            background: #f8d7da;
+            color: #721c24;
+            border-color: var(--error);
+        }
+
+        .next-btn {
+            width: 100%;
+            background: var(--secondary);
+            color: white;
+            border: none;
+            padding: 14px;
+            border-radius: 8px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            display: none;
+            transition: background 0.2s;
+        }
+
+        .next-btn:hover {
+            background: #0f1b33;
+        }
+
+        /* Results Screen */
+        .results-screen {
+            text-align: center;
+            display: none;
+        }
+
+        .results-screen h2 {
+            font-size: 28px;
+            color: var(--secondary);
+            margin-bottom: 15px;
+        }
+
+        .score-display {
+            font-size: 48px;
+            font-weight: bold;
+            color: var(--primary);
+            margin-bottom: 20px;
+        }
+
+        .restart-btn {
+            background: var(--success);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            font-size: 18px;
+            cursor: pointer;
+            font-weight: bold;
+            box-shadow: 0 4px 15px rgba(46, 204, 113, 0.4);
+        }
+
+        .restart-btn:hover {
+            background: #27ae60;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="quiz-container">
+        <div id="quiz-box">
+            <div class="header">
+                <div class="title" id="q-counter">Question 1/15</div>
+                <div class="timer-box">⏱️ <span id="timer-sec">30</span>s</div>
+            </div>
+            
+            <div class="progress-bar">
+                <div class="progress-fill" id="progress"></div>
+            </div>
+
+            <div class="question-text" id="question-text">Loading question...</div>
+            <div class="code-block" id="code-display"></div>
+            
+            <div class="options-grid" id="options-container">
+                </div>
+
+            <div class="feedback" id="feedback-box"></div>
+            
+            <button class="next-btn" id="next-btn">Next Question ➡️</button>
+        </div>
+
+        <div id="results-box" class="results-screen">
+            <h2>🏆 Quiz Complete! 🏆</h2>
+            <p>You've finished your Python Debugging mission!</p>
+            <div class="score-display" id="final-score">0 / 15</div>
+            <p id="motivate-text" style="margin-bottom: 25px; font-size: 18px;"></p>
+            <button class="restart-btn" onclick="startQuiz()">Play Again 🔄</button>
+        </div>
+    </div>
+
+    <script>
+        const quizData = [
+            {
+                question: "Oh no! Python throws an error here. What is missing?",
+                code: "print(\"Hello World!",
+                options: [
+                    "A closing quotation mark \")\"",
+                    "A closing parenthesis \")\"",
+                    "The word print should be capitalized"
+                ],
+                correct: 1,
+                explain: "Spotted! You need a closing parenthesis ')' to properly close the print function call."
+            },
+            {
+                question: "This code is supposed to save a message into a box (variable), but it crashes. Why?",
+                code: "favorite color = \"Blue\"",
+                options: [
+                    "The text \"Blue\" needs single quotes.",
+                    "Variables cannot have spaces in their names.",
+                    "The text needs to be inside print()."
+                ],
+                correct: 1,
+                explain: "Correct! Variable names can't have spaces. You can use an underscore like 'favorite_color' instead."
+            },
+            {
+                question: "Python is confused about the spaces here. What is this error called?",
+                code: "def say_hi():\nprint(\"Hi!\")",
+                options: [
+                    "Spelling Error",
+                    "Indentation Error",
+                    "Ghost Error"
+                ],
+                correct: 1,
+                explain: "Brilliant! Code inside a function must be indented (spaced inward) by 4 spaces or a tab."
+            },
+            {
+                question: "We want to check if score equals 10, but this code breaks. What's wrong?",
+                code: "score = 5\nif score = 10:\n    print(\"You win!\")",
+                options: [
+                    "It should use '==' to compare numbers.",
+                    "The score cannot be 10.",
+                    "The word 'if' should be 'IF'."
+                ],
+                correct: 0,
+                explain: "Bingo! A single '=' sets a variable. To check if things are equal, you must use a double '=='."
+            },
+            {
+                question: "What did we forget at the end of our 'if' statement?",
+                code: "if age > 12\n    print(\"Teenager\")",
+                options: [
+                    "A semicolon (;)",
+                    "A colon (:)",
+                    "A full stop (.)"
+                ],
+                correct: 1,
+                explain: "Nice catch! Python conditional statements like 'if', 'elif', and 'else' always need a colon ':' at the end."
+            },
+            {
+                question: "This loop causes an 'IndentationError'. Which line has the bad spacing?",
+                code: "1: for i in range(3):\n2: print(\"Counting...\")\n3:     print(i)",
+                options: [
+                    "Line 1",
+                    "Line 2",
+                    "Line 3"
+                ],
+                correct: 1,
+                explain: "Exactly! Line 2 needs to be indented because it is inside the 'for' loop."
+            },
+            {
+                question: "Why can't we add these two things together?",
+                code: "apples = 5\ntext = \"I have \" + apples + \" apples.\"",
+                options: [
+                    "You cannot mix text (string) and numbers (integer) without converting first.",
+                    "The word apples is misspelled.",
+                    "You cannot use '+' to join text."
+                ],
+                correct: 0,
+                explain: "Perfect! You need to convert the number using str(apples) before combining it with text."
+            },
+            {
+                question: "Help! This loop never stops printing! What did we forget to do inside the loop?",
+                code: "cookies = 3\nwhile cookies > 0:\n    print(\"Eating a cookie...\")",
+                options: [
+                    "We forgot to change 'cookies' to 0.",
+                    "We forgot to subtract 1 from 'cookies' so it eventually hits 0.",
+                    "We need to ask for permission to eat cookies."
+                ],
+                correct: 1,
+                explain: "Spot on! Without 'cookies = cookies - 1', the loop runs forever, creating an 'infinite loop'!"
+            },
+            {
+                question: "Python is throwing a NameError. Why is it mad at line 2?",
+                code: "points = 10\nprint(Points)",
+                options: [
+                    "Python is case-sensitive; 'Points' with a capital P does not exist.",
+                    "The variable must be text.",
+                    "We can't print points."
+                ],
+                correct: 0,
+                explain: "You got it! 'points' and 'Points' are completely different to Python. Case matters!"
+            },
+            {
+                question: "We want to make a list of pets, but we used the wrong brackets! What should we use?",
+                code: "pets = { \"dog\", \"cat\", \"rabbit\" }",
+                options: [
+                    "Square brackets: [ ]",
+                    "Parentheses: ( )",
+                    "Angled brackets: < >"
+                ],
+                correct: 0,
+                explain: "Great job! Standard Python lists use square brackets [ ]."
+            },
+            {
+                question: "Python says: 'SyntaxError: invalid syntax'. What's wrong with the text quotes?",
+                code: "message = \"Welcome to my room!'",
+                options: [
+                    "They must both be single or both be double quotes. You cannot mix them!",
+                    "You can't use quotes for strings.",
+                    "The text is too long."
+                ],
+                correct: 0,
+                explain: "Correct! String text must start and end with matching quotes (either both single ' or both double \")."
+            },
+            {
+                question: "What's missing between the two 'if' checks here?",
+                code: "if weather == \"rain\":\n    print(\"Bring umbrella\")\nweather == \"snow\":\n    print(\"Wear coat\")",
+                options: [
+                    "The keyword 'elif' is missing before the second condition.",
+                    "The word 'otherwise'.",
+                    "Another 'if' with a colon."
+                ],
+                correct: 0,
+                explain: "Splendid! Python uses 'elif' (short for else if) when you want to check a second condition."
+            },
+            {
+                question: "We want to pull out the first item 'apple', but this prints 'banana'! Why?",
+                code: "fruits = [\"apple\", \"banana\", \"cherry\"]\nprint(fruits[1])",
+                options: [
+                    "Python counts lists starting at 0. 'apple' is at index 0.",
+                    "Banana is tastier.",
+                    "The list is in alphabetical order automatically."
+                ],
+                correct: 0,
+                explain: "Bingo! Python lists always start counting at index position 0. So fruits[0] is 'apple'."
+            },
+            {
+                question: "Can you spot the typo in the function definition block?",
+                code: "def greeting()\n    print(\"Hello Friend\")",
+                options: [
+                    "It should say 'function' instead of 'def'.",
+                    "Missing a colon ':' after greeting().",
+                    "No error here."
+                ],
+                correct: 1,
+                explain: "Yes! Functions always need a colon ':' at the end of their definition line."
+            },
+            {
+                question: "Why will this math break and give a ZeroDivisionError?",
+                code: "candies = 10\nkids = 5 - 5\nshare = candies / kids",
+                options: [
+                    "You cannot divide by zero because 'kids' equals 0.",
+                    "You cannot divide candy.",
+                    "The variable names are too long."
+                ],
+                correct: 0,
+                explain: "Exactly! 5 minus 5 is 0, and dividing any number by zero is impossible in math and programming!"
+            }
+        ];
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let timerInterval;
+        let timeLeft = 30;
+        let answered = false;
+
+        const quizBox = document.getElementById("quiz-box");
+        const resultsBox = document.getElementById("results-box");
+        const qCounter = document.getElementById("q-counter");
+        const timerSec = document.getElementById("timer-sec");
+        const progressFill = document.getElementById("progress");
+        const questionText = document.getElementById("question-text");
+        const codeDisplay = document.getElementById("code-display");
+        const optionsContainer = document.getElementById("options-container");
+        const feedbackBox = document.getElementById("feedback-box");
+        const nextBtn = document.getElementById("next-btn");
+        const finalScore = document.getElementById("final-score");
+        const motivateText = document.getElementById("motivate-text");
+
+        function startQuiz() {
+            currentQuestionIndex = 0;
+            score = 0;
+            resultsBox.style.display = "none";
+            quizBox.style.display = "block";
+            showQuestion();
+        }
+
+        function showQuestion() {
+            answered = false;
+            feedbackBox.style.display = "none"; // Hide explicitly 
+            feedbackBox.className = "feedback";
+            nextBtn.style.display = "none";
+            
+            let currentQuestion = quizData[currentQuestionIndex];
+            
+            qCounter.innerText = `Question ${currentQuestionIndex + 1}/${quizData.length}`;
+            progressFill.style.width = `${((currentQuestionIndex) / quizData.length) * 100}%`;
+            questionText.innerText = currentQuestion.question;
+            codeDisplay.innerText = currentQuestion.code;
+
+            optionsContainer.innerHTML = "";
+            currentQuestion.options.forEach((option, index) => {
+                const button = document.createElement("button");
+                button.innerText = option;
+                button.classList.add("option-btn");
+                button.onclick = () => selectOption(index);
+                optionsContainer.appendChild(button);
+            });
+
+            timeLeft = 30;
+            timerSec.innerText = timeLeft;
+            clearInterval(timerInterval);
+            timerInterval = setInterval(updateTimer, 1000);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function updateTimer() {
+            timeLeft--;
+            timerSec.innerText = timeLeft;
+            if (timeLeft <= 0) {
+                clearInterval(timerInterval);
+                autoTimeOut();
+            }
+        }
+
+        function selectOption(selectedIndex) {
+            if (answered) return;
+            answered = true;
+            clearInterval(timerInterval);
+
+            const currentQuestion = quizData[currentQuestionIndex];
+            const buttons = optionsContainer.getElementsByClassName("option-btn");
+
+            for (let i = 0; i < buttons.length; i++) {
+                buttons[i].setAttribute("disabled", "true");
+                if (i === currentQuestion.correct) {
+                    buttons[i].classList.add("correct");
+                }
+            }
+
+            if (selectedIndex === currentQuestion.correct) {
+                score++;
+                feedbackBox.innerText = `🎉 Correct! ${currentQuestion.explain}`;
+                feedbackBox.className = "feedback correct-feed";
+            } else {
+                buttons[selectedIndex].classList.add("wrong");
+                feedbackBox.innerText = `❌ Oops! ${currentQuestion.explain}`;
+                feedbackBox.className = "feedback wrong-feed";
+            }
+
+            feedbackBox.style.display = "block"; // Make visible directly in code
+            nextBtn.style.display = "block";
+            
+            setTimeout(() => {
+                feedbackBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }, 50);
+        }
+
+        function autoTimeOut() {
+            answered = true;
+            const currentQuestion = quizData[currentQuestionIndex];
+            const buttons = optionsContainer.getElementsByClassName("option-btn");
+
+            for (let i = 0; i < buttons.length; i++) {
+                buttons[i].setAttribute("disabled", "true");
+                if (i === currentQuestion.correct) {
+                    buttons[i].classList.add("correct");
+                }
+            }
+
+            feedbackBox.innerText = `⏰ Time's up! ${currentQuestion.explain}`;
+            feedbackBox.className = "feedback wrong-feed";
+            feedbackBox.style.display = "block"; // Make visible directly in code
+            nextBtn.style.display = "block";
+
+            setTimeout(() => {
+                feedbackBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }, 50);
+        }
+
+        nextBtn.onclick = () => {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < quizData.length) {
+                showQuestion();
+            } else {
+                showResults();
+            }
+        };
+
+        function showResults() {
+            quizBox.style.display = "none";
+            resultsBox.style.display = "block";
+            finalScore.innerText = `${score} / ${quizData.length}`;
+
+            if (score === quizData.length) {
+                motivateText.innerText = "⚡ Master Debugger Status Unlocked! Perfect score!";
+            } else if (score >= 10) {
+                motivateText.innerText = "🚀 Awesome job! Python's bugs are terrified of you!";
+            } else {
+                motivateText.innerText = "🌱 Keep practicing! Every mistake makes you a stronger coder.";
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        startQuiz();
+    </script>
+</body>
+</html>
